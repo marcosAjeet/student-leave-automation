@@ -2,7 +2,7 @@
 
 A standalone, zero-dependency Node.js web application implementing an **agentic student leave request workflow**—complete with an interactive visual execution trace, AI leave analyzer, deterministic policy engine, same-day Faculty Quick Forms, 24-hour workflow guardrail, outbound email log, and persistent student leave ledger.
 
-No external cloud account or UiPath signup is required. It runs out-of-the-box offline using a built-in Local Smart NLP Analyzer, and optionally connects to **Gemini** or **OpenAI** if you provide an API key in `.env`.
+No external cloud account is required. It runs out-of-the-box offline using a built-in Local Smart NLP Analyzer, and optionally connects to **Gemini** or **OpenAI** if you provide an API key in `.env`.
 
 ---
 
