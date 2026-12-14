@@ -1,0 +1,83 @@
+{
+  "description": "Test payloads for Challenge 2 (Student Leave Requests) covering every workflow branch.",
+  "testCases": [
+    {
+      "name": "TC1 - Auto-Approve (Medical, 2 days, good attendance)",
+      "expectedPath": "AUTO_APPROVE -> Update Leave Ledger -> Friendly Approval Email -> End",
+      "input": {
+        "studentId": "STU-2026-014",
+        "studentName": "Aarav Sharma",
+        "studentEmail": "aarav.sharma@college.edu",
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-15",
+        "leaveReason": "I woke up with a high fever and sore throat. My doctor advised 2 days of rest and medication.",
+        "urgentSameDay": false
+      }
+    },
+    {
+      "name": "TC2 - Auto-Approve (College Event, 2 days)",
+      "expectedPath": "AUTO_APPROVE -> Update Leave Ledger -> Friendly Approval Email -> End",
+      "input": {
+        "studentId": "STU-2026-041",
+        "studentName": "Priya Nair",
+        "studentEmail": "priya.nair@college.edu",
+        "startDate": "2026-12-18",
+        "endDate": "2026-12-19",
+        "leaveReason": "Our robotics team qualified for the National Inter-College Hackathon in Bengaluru and I need to attend the 2-day event.",
+        "urgentSameDay": false
+      }
+    },
+    {
+      "name": "TC3 - Missing Details (Empty reason & endDate)",
+      "expectedPath": "Decision (False) -> Ask Student for Missing Details -> End (0 AI credits used)",
+      "input": {
+        "studentId": "STU-2026-014",
+        "studentName": "Aarav Sharma",
+        "studentEmail": "aarav.sharma@college.edu",
+        "startDate": "2026-12-20",
+        "endDate": "",
+        "leaveReason": "",
+        "urgentSameDay": false
+      }
+    },
+    {
+      "name": "TC4 - Unclear Reason (Same-Day Quick Form)",
+      "expectedPath": "SAME_DAY_FACULTY -> Quick Form (Faculty Review) -> Decision -> Email -> End",
+      "input": {
+        "studentId": "STU-2026-041",
+        "studentName": "Priya Nair",
+        "studentEmail": "priya.nair@college.edu",
+        "startDate": "2026-12-16",
+        "endDate": "2026-12-16",
+        "leaveReason": "I have some personal work outside campus so I won't come.",
+        "urgentSameDay": true
+      }
+    },
+    {
+      "name": "TC5 - Policy Exception (Low Attendance + 4 Days)",
+      "expectedPath": "SAME_DAY_FACULTY -> Quick Form (Faculty Review) -> Decision -> Email -> End",
+      "input": {
+        "studentId": "STU-2026-027",
+        "studentName": "Rohan Verma",
+        "studentEmail": "rohan.verma@college.edu",
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-17",
+        "leaveReason": "Attending my cousin's wedding in another city for 4 days.",
+        "urgentSameDay": true
+      }
+    },
+    {
+      "name": "TC6 - Sensitive Request (24-Hour Rule Async Escalation)",
+      "expectedPath": "ASYNC_FACULTY_ESCALATION -> Email Faculty Advisor + Inform Student -> End",
+      "input": {
+        "studentId": "STU-2026-014",
+        "studentName": "Aarav Sharma",
+        "studentEmail": "aarav.sharma@college.edu",
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-18",
+        "leaveReason": "I am dealing with a sudden bereavement in my immediate family and severe emotional distress; I need a few days away to support my parents.",
+        "urgentSameDay": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Leave Request Agentic Workflow</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="eyebrow">Standalone Agentic Workflow &bull; Student Leave Automation</div>
+        <h1>Student Leave Request Orchestrator</h1>
+      </div>
+      <div class="topbar-meta">
+        <span id="aiProviderBadge" class="pill pill-info">AI: loading...</span>
+        <button id="testLlmBtn" type="button" class="btn btn-ghost btn-sm" title="Probe configured Gemini/OpenAI LLM connectivity">
+          Test LLM
+        </button>
+        <span id="emailProviderBadge" class="pill pill-neutral">Email: simulated</span>
+        <button id="testEmailBtn" type="button" class="btn btn-ghost btn-sm" title="Check email connector configuration or send a test email">
+          Test Email
+        </button>
+        <span id="policyBadge" class="pill pill-neutral">Max Auto: 3d &bull; Min Attendance: 75%</span>
+        <button id="sweepBtn" type="button" class="btn btn-secondary btn-sm" title="Simulate 24h expiry check for waiting Quick Forms">
+          Test 24h Escalation
+        </button>
+        <button id="resetBtn" type="button" class="btn btn-ghost btn-sm" title="Reset sample runs, emails, and student balances">
+          Reset Demo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Submit Leave Request + Quick Test Presets -->
+    <section class="panel submit-panel">
+      <div class="panel-header">
+        <h2>Submit Leave Request</h2>
+        <span class="subtitle">Manual / Form Trigger</span>
+      </div>
+
+      <div class="presets">
+        <label for="presetSelect">Load Test Scenario</label>
+        <div class="preset-row">
+          <select id="presetSelect">
+            <option value="">-- Choose a preset scenario (TC1–TC6) --</option>
+          </select>
+          <button id="runPresetBtn" type="button" class="btn btn-secondary btn-sm">Run Now</button>
+        </div>
+      </div>
+
+      <form id="leaveForm" class="form-grid">
+        <div class="field">
+          <label for="studentId">Student ID</label>
+          <input id="studentId" name="studentId" type="text" placeholder="STU-2026-014" value="STU-2026-014" />
+        </div>
+        <div class="field">
+          <label for="studentName">Student Name</label>
+          <input id="studentName" name="studentName" type="text" placeholder="Aarav Sharma" value="Aarav Sharma" />
+        </div>
+        <div class="field field-full">
+          <label for="studentEmail">Student Email</label>
+          <input id="studentEmail" name="studentEmail" type="email" placeholder="aarav.sharma@college.edu" value="aarav.sharma@college.edu" />
+        </div>
+        <div class="field">
+          <label for="startDate">Start Date</label>
+          <input id="startDate" name="startDate" type="date" value="2026-12-14" />
+        </div>
+        <div class="field">
+          <label for="endDate">End Date</label>
+          <input id="endDate" name="endDate" type="date" value="2026-12-15" />
+        </div>
+        <div class="field field-full">
+          <div id="datePreview" class="date-preview" aria-live="polite"></div>
+        </div>
+        <div class="field field-full">
+          <label for="leaveReason">Reason for Leave</label>
+          <textarea id="leaveReason" name="leaveReason" rows="3" placeholder="Describe the reason for leave..."></textarea>
+        </div>
+
+        <div class="field field-full checkboxes">
+          <label class="checkbox-label">
+            <input id="urgentSameDay" name="urgentSameDay" type="checkbox" />
+            <span>Request same-day faculty review (Quick Form — eligible for non-sensitive requests ≤ 5 days; unchecked escalates async)</span>
+          </label>
+          <label class="checkbox-label checkbox-warn">
+            <input id="simulateError" name="simulateError" type="checkbox" />
+            <span>Simulate node error (tests Terminate Failed path)</span>
+          </label>
+        </div>
+
+        <div class="field field-full">
+          <button id="submitBtn" type="submit" class="btn btn-primary btn-block">
+            Execute Workflow Run
+          </button>
+        </div>
+      </form>
+
+      <div id="statusToast" class="toast hidden" role="status"></div>
+    </section>
+
+    <!-- Right Column: Visual Workflow Trace + Tabs -->
+    <section class="panel workspace-panel">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="trace">Workflow Execution &amp; Trace <span id="runsCount" class="count-badge">0</span></button>
+        <button class="tab" data-tab="quickforms">Faculty Quick Forms <span id="qfCount" class="count-badge">0</span></button>
+        <button class="tab" data-tab="emails">Outbound Emails <span id="emailsCount" class="count-badge">0</span></button>
+        <button class="tab" data-tab="ledger">Students &amp; Leave Ledger <span id="ledgerCount" class="count-badge">0</span></button>
+      </nav>
+
+      <!-- Tab 1: Runs & Visual Trace -->
+      <div id="tab-trace" class="tab-content active">
+        <div class="trace-split">
+          <aside class="run-list-col">
+            <h3>Recent Runs</h3>
+            <div class="filter-bar filter-bar-compact">
+              <input id="runSearchInput" type="search" placeholder="Search student or run ID..." aria-label="Search runs" />
+              <div class="filter-row">
+                <select id="runStatusFilter" aria-label="Filter runs by status or outcome">
+                  <option value="">All statuses</option>
+                  <option value="AUTO_APPROVED">Auto-Approved</option>
+                  <option value="PENDING_QUICK_FORM">Pending Quick Form</option>
+                  <option value="FACULTY_APPROVED">Faculty Approved</option>
+                  <option value="FACULTY_REJECTED">Faculty Rejected</option>
+                  <option value="ASYNC_FACULTY_ESCALATION">Async Escalation</option>
+                  <option value="MISSING_DETAILS_REQUESTED">Missing Details</option>
+                  <option value="TIMED_OUT_ESCALATED">Timed Out Escalated</option>
+                  <option value="TERMINATED_FAILED">Terminated Failed</option>
+                </select>
+                <select id="runCategoryFilter" aria-label="Filter runs by category">
+                  <option value="">All categories</option>
+                  <option value="medical">medical</option>
+                  <option value="family">family</option>
+                  <option value="event">event</option>
+                  <option value="other">other</option>
+                  <option value="unclear">unclear</option>
+                  <option value="n/a">n/a</option>
+                </select>
+              </div>
+            </div>
+            <div id="runList" class="run-list"></div>
+          </aside>
+          <div class="run-detail-col">
+            <div id="runDetail" class="run-detail">
+              <div class="empty-state">
+                Select a preset scenario or submit a leave request to inspect the node-by-node execution trace.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Faculty Quick Forms -->
+      <div id="tab-quickforms" class="tab-content">
+        <div class="section-intro">
+          Same-day human-in-the-loop tasks paused inside the 24-hour workflow window. Approving or rejecting immediately resumes the run.
+        </div>
+        <div id="quickFormsList" class="card-stack"></div>
+      </div>
+
+      <!-- Tab 3: Outbound Emails -->
+      <div id="tab-emails" class="tab-content">
+        <div class="section-intro">
+          Outbound Gmail/Outlook/Resend/SMTP connector log showing student updates, missing-detail prompts, and async faculty escalations.
+        </div>
+        <div class="filter-bar filter-bar-inline">
+          <input id="emailSearchInput" type="search" placeholder="Search student, recipient, subject, or run ID..." aria-label="Search outbound emails" />
+          <select id="emailStatusFilter" aria-label="Filter emails by delivery status or template">
+            <option value="">All statuses</option>
+            <option value="simulated">simulated</option>
+            <option value="sent">sent</option>
+            <option value="queued">queued</option>
+            <option value="failed">failed</option>
+          </select>
+          <select id="emailCategoryFilter" aria-label="Filter emails by category">
+            <option value="">All categories</option>
+            <option value="medical">medical</option>
+            <option value="family">family</option>
+            <option value="event">event</option>
+            <option value="other">other</option>
+            <option value="unclear">unclear</option>
+            <option value="n/a">n/a</option>
+          </select>
+          <div class="email-test-inline">
+            <input id="testEmailToInput" type="email" placeholder="Optional test recipient..." aria-label="Optional test email recipient" />
+          </div>
+        </div>
+        <div id="emailsList" class="card-stack"></div>
+      </div>
+
+      <!-- Tab 4: Students & Leave Ledger -->
+      <div id="tab-ledger" class="tab-content">
+        <div class="ledger-grid">
+          <!-- Live Policy Configurator -->
+          <section class="subpanel">
+            <div class="subpanel-header">
+              <div>
+                <h3>Live Policy Configurator</h3>
+                <p class="subtitle">Adjust thresholds live — affects all subsequent workflow runs immediately.</p>
+              </div>
+            </div>
+            <form id="policyForm" class="inline-form-grid">
+              <div class="field">
+                <label for="policyMaxAutoApproveDays">Max Auto-Approve Days (1–30)</label>
+                <input id="policyMaxAutoApproveDays" name="maxAutoApproveDays" type="number" min="1" max="30" required />
+              </div>
+              <div class="field">
+                <label for="policyMinAttendancePct">Min Attendance % (0–100)</label>
+                <input id="policyMinAttendancePct" name="minAttendancePct" type="number" min="0" max="100" required />
+              </div>
+              <div class="field">
+                <label for="policyMaxSameDayReviewDays">Max Same-Day Review Days (1–30)</label>
+                <input id="policyMaxSameDayReviewDays" name="maxSameDayReviewDays" type="number" min="1" max="30" required />
+              </div>
+              <div class="field">
+                <label for="policyMaxSemesterLeaveDays">Max Semester Leave Days (1–90)</label>
+                <input id="policyMaxSemesterLeaveDays" name="maxSemesterLeaveDays" type="number" min="1" max="90" required />
+              </div>
+              <div class="inline-form-actions field-full">
+                <button id="savePolicyBtn" type="submit" class="btn btn-primary btn-sm">Save Policy</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Inline Add / Edit Student Manager -->
+          <section class="subpanel">
+            <div class="subpanel-header">
+              <div>
+                <h3>Add / Edit Student (SIS)</h3>
+                <p class="subtitle">Create a new student profile or click Edit on any row below to update attendance and balance.</p>
+              </div>
+            </div>
+            <form id="studentForm" class="inline-form-grid">
+              <div class="field">
+                <label for="sfStudentId">Student ID *</label>
+                <input id="sfStudentId" name="studentId" type="text" placeholder="STU-2026-099" required />
+              </div>
+              <div class="field">
+                <label for="sfStudentName">Student Name *</label>
+                <input id="sfStudentName" name="studentName" type="text" placeholder="Priya Nair" required />
+              </div>
+              <div class="field">
+                <label for="sfStudentEmail">Student Email</label>
+                <input id="sfStudentEmail" name="studentEmail" type="email" placeholder="priya.nair@college.edu" />
+              </div>
+              <div class="field">
+                <label for="sfDepartment">Department</label>
+                <input id="sfDepartment" name="department" type="text" placeholder="Computer Science" />
+              </div>
+              <div class="field">
+                <label for="sfAttendancePct">Attendance % (0–100)</label>
+                <input id="sfAttendancePct" name="attendancePct" type="number" min="0" max="100" value="85" />
+              </div>
+              <div class="field">
+                <label for="sfLeaveDaysUsed">Leave Days Used</label>
+                <input id="sfLeaveDaysUsed" name="leaveDaysUsed" type="number" min="0" value="0" />
+              </div>
+              <div class="field field-full">
+                <label for="sfAdvisorEmail">Advisor Email</label>
+                <input id="sfAdvisorEmail" name="advisorEmail" type="email" placeholder="faculty.leave@college.edu" />
+              </div>
+              <div class="inline-form-actions field-full">
+                <button id="saveStudentBtn" type="submit" class="btn btn-primary btn-sm">Save Student</button>
+                <button id="studentClearBtn" type="button" class="btn btn-secondary btn-sm">Clear</button>
+              </div>
+            </form>
+          </section>
+
+          <div>
+            <div class="section-header-row">
+              <h3>Student Records (Sample SIS)</h3>
+            </div>
+            <div id="studentsTableWrap" class="table-scroll"></div>
+          </div>
+
+          <div>
+            <div class="section-header-row">
+              <h3>Approved Leave Ledger</h3>
+              <div class="export-actions">
+                <button id="exportLedgerJsonBtn" type="button" class="btn btn-secondary btn-sm">Export JSON</button>
+                <button id="exportLedgerCsvBtn" type="button" class="btn btn-secondary btn-sm">Export CSV</button>
+              </div>
+            </div>
+            <div id="ledgerTableWrap" class="table-scroll"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
